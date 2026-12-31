@@ -1,0 +1,56 @@
+"compat.joy"    load 
+"terms.joy"     load 
+"values.joy"    load 
+"eval.joy"      load 
+"readback.joy"  load 
+"contexts.joy"  load 
+"check.joy"     load 
+"signature.joy" load 
+"elab.joy"      load
+"algebra.joy"   load
+"algebra2.joy"   load
+;
+
+DEFINE test == dup emit newline swap assert drop ;
+
+# fold of one term is that term (definitional)
+DEFINE sc0_t ==
+    [spi m Magma [spi x [spi _ Nat [sfst m]] [spi p Nat
+        [seq [sfst m]
+             [sapp [sapp [sapp [sapp seq_comp m] x] p] zero]
+             [sapp x p]]]]] ;
+DEFINE sc0_p == [slam m [slam x [slam p [srefl [sfst m] [sapp x p]]]]] ;
+
+# fold of two terms (definitional)
+DEFINE sc1_t ==
+    [spi m Magma [spi x [spi _ Nat [sfst m]] [spi p Nat
+        [seq [sfst m]
+             [sapp [sapp [sapp [sapp seq_comp m] x] p] [ssuc zero]]
+             [sapp [sapp [ssnd m] [sapp x p]] [sapp x [ssuc p]]]]]]] ;
+DEFINE sc1_p ==
+    [slam m [slam x [slam p
+        [srefl [sfst m]
+            [sapp [sapp [ssnd m] [sapp x p]] [sapp x [ssuc p]]]]]]] ;
+
+# THEOREM: the opposite of an associative law is associative
+DEFINE op_assoc_t ==
+    [spi m Magma [spi a [sapp IsAssoc m] [sapp IsAssoc [sapp magma_op m]]]] ;
+DEFINE op_assoc_p ==
+    [slam m [slam a [slam x [slam y [slam z
+        [sapp [sapp [sapp [sapp sym [sfst m]]
+            [sapp [sapp [ssnd m] [sapp [sapp [ssnd m] z] y]] x]]
+            [sapp [sapp [ssnd m] z] [sapp [sapp [ssnd m] y] x]]]
+            [sapp [sapp [sapp a z] y] x]]]]]]] ;
+
+
+[] sym_def sym_type check true            "sym (polymorphic)"   test
+[] seq_comp_core seq_comp_type check true "iterated composition" test
+[] IsAssoc_core IsAssoc_type check true   "IsAssoc"             test
+[] AssocMagma_t infer t1_term =           "AssocMagma : t1"     test
+[] pow_core pow_type check true           "power notation"      test
+sc0_t sc0_p theorem true                  "fold base case"      test
+sc1_t sc1_p theorem true                  "fold two terms"      test
+op_assoc_t op_assoc_p theorem true        "opposite assoc"      test
+self-audit true                           "algebra2 self-audit" test
+
+"ALGEBRA2 TESTS PASSED" emit newline

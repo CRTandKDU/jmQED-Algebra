@@ -1,9 +1,13 @@
 #+TITLE: Algebraic Structures
 #+LATEX_HEADER: \usepackage{amsthm}
+#+LATEX_HEADER: \usepackage{scalerel}
+#+LATEX_HEADER: \usepackage{amssymb}
 #+LATEX_HEADER: \newtheorem{theorem}{Theorem}[section]
 #+LATEX_HEADER: \newtheorem{lemma}[theorem]{Lemma}
 #+LATEX_HEADER: \theoremstyle{definition}
 #+LATEX_HEADER: \newtheorem{definition}[theorem]{Definition}
+#+LATEX_HEADER: \DeclareMathOperator*{\bigtop}{\scalerel*{\top}{\sum}}
+
 
 * Algebraic Structures
 ** Composition laws, associativity and commutativity
@@ -26,14 +30,37 @@ $f(x \top y) = f(x) \top f(y)$
 for all $(x,y) \in E \times E$. When $E=E\prime$, $f$ is called an /endomorphism/.
 #+end_definition
 
-#+begin_quote
-Magma        := Σ (E : t0). E → E → E          -- carrier + law
-carrier m    := fst m
-law m        := snd m
+*** Composition of sequences of elements
+#+begin_definition
+A /family/ of elements of a set $E$ is an application $i \mapsto x_i$, from a set $I$ called the set of indices to $E$. A family $(x_i)_{i \in I}$ is finite when the set of indices is finite.
+A /sequence/ of elements of $E$ is a family of elements of $E$ which set of indices is finite and totally ordered.
+#+end_definition
 
-opposite m   := pair (fst m) (λx y. law m y x)
+#+begin_definition
+Let $(x_{\alpha})_{\alpha \in A}$ be a sequence of elements of a magma $E$ which set of indices $A$ is not empty; the /composition/ for the law $\top$ of the sequence, noted as  $\bigtop\limits_{\alpha \in A} x_{\alpha}$ the element of $E$ defined by recurrence on the number of elements in $A$:
 
-IsHom m m' f := Π x y. eq (carrier m') (f (law m x y)) (law m' (f x) (f y))
-MagHom m m'  := Σ (f : carrier m → carrier m'). IsHom m m' f
-MagEndo m    := MagHom m m
-#+end_quote
+  - if $A=\{\beta\}$ then $\bigtop\limits_{\alpha \in A} x_{\alpha} = x_{\beta}$
+  - if $A$ has more than 1 element, let $\beta$ be the smallest element of $A$ and $A\prime = A \backslash \{\beta\}$, then $\bigtop_{\alpha \in A} x_{\alpha} = x_{\beta} \top (\bigtop\limits_{\alpha \in A\prime} x_{\alpha})$
+#+end_definition
+
+The notation for the composition of a sequence $(x_i)$ which set of indices is a non-empty interval $[p,q]$ of $\mathbb{N}$ is $\bigtop\limits_{p \leqslant i \leqslant q} x_i$ or $\bigtop\limits_{i=p}^{q} x_i$.
+
+*** Associativity
+#+begin_definition
+A composition law $(x,y) \mapsto x \top y$ on a magma $E$ is /associative/ if, for any elements $x$, $y$, $z$ of $E$:
+
+$(x \top y) \top z = x \top (y \top z)$
+
+A magma which composition law is associative is called an /associative magma/.
+#+end_definition
+
+The opposite law of an associative law is associative.
+
+#+NAME: Associativity Theorem
+#+begin_theorem
+Let $E$ be an associative magma, with composition law noted as $\top$; $A$ a non-empty, finite, totally ordered set, itself a union of a sequence of non-empty subsets $(B_i)_{i \in I}$ such that $\alpha \in B_i, \beta \in B_j$ and $i < j$ imply $\alpha < \beta$; and $(x_{\alpha})_{\alpha \in A}$ a sequence of elements of $E$ which set of indices is $A$, then:
+
+$\bigtop\limits_{\alpha \in A} x_{\alpha} = \bigtop\limits_{i \in I}(\bigtop\limits_{\alpha \in B_i} x_{\alpha})$
+#+end_theorem
+
+When all the terms of the sequence are equal to an element $x \in E$, the composition of the sequence $(x_i)_{0 \leqslant i \leqslant n}$ is noted as $\bigtop\limits^n x$.

@@ -1,0 +1,87 @@
+# algebra.joy — magmas, opposite magma, morphisms
+
+DEFINE Magma_t == t0_term 0 1 2 pi_term pi_term sigma_term ;
+
+DEFINE nat_magma_s == [spair Nat add] ;
+DEFINE nat_magma_core == [] nat_magma_s elab ;
+
+# opposite magma : Magma -> Magma
+DEFINE magma_op_type == Magma_t Magma_t pi_term ;
+DEFINE magma_op_s ==
+    [slam m [spair [sfst m] [slam x [slam y [sapp [sapp [ssnd m] y] x]]]]]
+;
+DEFINE magma_op_core == [] magma_op_s elab ;
+
+# IsHom : Π m m'. (carrier m -> carrier m') -> t0
+DEFINE mag_hom_type ==
+    Magma_t Magma_t 1 fst_term 1 fst_term pi_term t0_term pi_term pi_term pi_term
+;
+DEFINE mag_hom_s ==
+    [slam m [slam m2 [slam f
+        [spi x [sfst m]
+        [spi y [sfst m]
+            [seq [sfst m2]
+                 [sapp f [sapp [sapp [ssnd m] x] y]]
+                 [sapp [sapp [ssnd m2] [sapp f x]] [sapp f y]]]]]]]]
+;
+DEFINE mag_hom_core == [] mag_hom_s elab ;
+
+# MagHom : Magma -> Magma -> t0   (function + proof)
+DEFINE MagHom_type == Magma_t Magma_t t0_term pi_term pi_term ;
+DEFINE MagHom_s ==
+    [slam m [slam m2
+        [ssigma f [spi _ [sfst m] [sfst m2]]
+            [sapp [sapp [sapp mag_hom m] m2] f]]]]
+;
+DEFINE MagHom_core == [] MagHom_s elab ;
+
+# MagEndo m = MagHom m m
+DEFINE MagEndo_type == Magma_t t0_term pi_term ;
+DEFINE MagEndo_s == [slam m [sapp [sapp MagHom m] m]] ;
+DEFINE MagEndo_core == [] MagEndo_s elab ;
+
+DEFINE magma_op_global  == [jc_magma_op] first ;
+DEFINE mag_hom_global   == [jc_mag_hom] first ;
+DEFINE MagHom_global    == [jc_MagHom] first ;
+DEFINE MagEndo_global   == [jc_MagEndo] first ;
+DEFINE nat_magma_global == [jc_nat_magma] first ;
+
+
+# ---- friendly names ----
+DEFINE Magma-name     == [Magma] first ;
+DEFINE magma_op-name  == [magma_op] first ;
+DEFINE mag_hom-name   == [mag_hom] first ;
+DEFINE MagHom-name    == [MagHom] first ;
+DEFINE MagEndo-name   == [MagEndo] first ;
+DEFINE nat_magma-name == [nat_magma] first ;
+
+DEFINE friendly-4 ==
+    [dup suc_cong-name =] [drop suc_cong_global] [friendly-5] ifte
+;
+DEFINE friendly-5 ==
+    [dup Magma-name =] [drop Magma_t] [friendly-6] ifte
+;
+DEFINE friendly-6 ==
+    [dup magma_op-name =] [drop magma_op_global] [friendly-7] ifte
+;
+DEFINE friendly-7 ==
+    [dup mag_hom-name =] [drop mag_hom_global] [friendly-8] ifte
+;
+DEFINE friendly-8 ==
+    [dup MagHom-name =] [drop MagHom_global] [friendly-9] ifte
+;
+DEFINE friendly-9 ==
+    [dup MagEndo-name =] [drop MagEndo_global] [friendly-10] ifte
+;
+DEFINE friendly-10 ==
+    [dup nat_magma-name =] [drop nat_magma_global] [] ifte
+;
+
+DEFINE magma-signature ==
+    base-signature
+    magma_op_global  magma_op_type  magma_op_core  sig-add
+    mag_hom_global   mag_hom_type   mag_hom_core   sig-add
+    MagHom_global    MagHom_type    MagHom_core    sig-add
+    MagEndo_global   MagEndo_type   MagEndo_core   sig-add
+    nat_magma_global Magma_t        nat_magma_core sig-add
+;

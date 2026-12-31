@@ -1,3 +1,28 @@
+(defun move-test-lines-to-end ()
+  "Move every line whose last word is \"test\" to the end of the buffer.
+
+Lines are moved in their original order, and their text is preserved
+verbatim.  Point is restored afterwards."
+  (interactive)
+  (save-excursion
+    (let ((moved '()))
+      (goto-char (point-min))
+      (while (not (eobp))
+        (let* ((beg  (point))
+               (end  (line-end-position))
+               (line (buffer-substring-no-properties beg end)))
+          (if (string-match-p "\\btest[ \t]*\\'" line)
+              ;; Remember it, then delete it together with its newline.
+              (progn
+                (push line moved)
+                (delete-region beg (min (point-max) (1+ end))))
+            (forward-line 1))))
+      ;; Append the collected lines at the end of the buffer.
+      (goto-char (point-max))
+      (unless (bolp) (insert "\n"))          ; buffer may lack a final newline
+      (dolist (line (nreverse moved))
+        (insert line "\n")))))
+
 (defun c-extract-declarations-to-header ()
   "Scan the current C buffer for non-static function definitions and
 write their declarations into a corresponding .h buffer."

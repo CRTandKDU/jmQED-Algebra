@@ -38,7 +38,7 @@ DEFINE applyNat_global == [jc_applyNat] first ;
 DEFINE applyNat_type   == Nat_term Nat_term pi_term Nat_term Nat_term pi_term pi_term ;
 DEFINE applyNat_def    == 1 0 app_term lam_term lam_term ;
 
-DEFINE the-signature ==
+DEFINE base-signature ==
     sig-empty
     idNat_global    idNat_type    idNat_def    sig-add
     constNat_global constNat_type constNat_def sig-add
@@ -46,6 +46,7 @@ DEFINE the-signature ==
     add_global      add_type      add_term     sig-add
     suc_cong_global suc_cong_type suc_cong_def sig-add
 ;
+DEFINE the-signature == base-signature ;
 
 # ---------- delta-unfolding in eval ----------
 # const env -- value

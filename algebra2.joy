@@ -1,0 +1,106 @@
+# sym : Π A:t0. Π a b:A. eq A a b -> eq A b a
+DEFINE sym_global == [jc_sym] first ;
+DEFINE sym_def ==
+    3 2
+    5 1 4 eq_term lam_term lam_term
+    3 2 refl_term
+    1 0
+    j_term
+    lam_term lam_term lam_term lam_term
+;
+DEFINE sym_i1   == 2 1 0 eq_term 3 1 2 eq_term pi_term ;
+DEFINE sym_i2   == 1 sym_i1 pi_term ;
+DEFINE sym_i3   == 0 sym_i2 pi_term ;
+DEFINE sym_type == t0_term sym_i3 pi_term ;
+DEFINE sym-name == [sym] first ;
+
+# algebra2.joy — families, iterated composition, associativity
+
+# ---- surface ----
+DEFINE Family_s == [slam I [slam E [spi _ I E]]] ;
+
+DEFINE seq_comp_type_s ==
+    [spi m Magma [spi x [spi _ Nat [sfst m]]
+        [spi p Nat [spi n Nat [sfst m]]]]] ;
+
+DEFINE seq_comp_s ==
+    [slam m [slam x [slam p [slam n
+        [sapp
+            [snatrec
+                [slam k [spi q Nat [sfst m]]]
+                [slam q [sapp x q]]
+                [slam k [slam ih [slam q
+                    [sapp [sapp [ssnd m] [sapp x q]]
+                          [sapp ih [ssuc q]]]]]]
+                n]
+            p]]]]] ;
+
+DEFINE IsAssoc_s ==
+    [slam m
+        [spi x [sfst m] [spi y [sfst m] [spi z [sfst m]
+            [seq [sfst m]
+                [sapp [sapp [ssnd m] [sapp [sapp [ssnd m] x] y]] z]
+                [sapp [sapp [ssnd m] x] [sapp [sapp [ssnd m] y] z]]]]]]] ;
+
+DEFINE AssocMagma_s == [ssigma m Magma [sapp IsAssoc m]] ;
+
+DEFINE pow_type_s ==
+    [spi m Magma [spi x [sfst m] [spi n Nat [sfst m]]]] ;
+DEFINE pow_s ==
+    [slam m [slam x [slam n
+        [sapp [sapp [sapp [sapp seq_comp m] [slam _ x]] zero] n]]]] ;
+
+# ---- types ----
+DEFINE seq_comp_type == [] seq_comp_type_s elab ;
+DEFINE IsAssoc_type  == Magma_t t0_term pi_term ;
+DEFINE pow_type      == [] pow_type_s elab ;
+
+# ---- globals ----
+DEFINE seq_comp_global == [jc_seq_comp] first ;
+DEFINE IsAssoc_global  == [jc_IsAssoc] first ;
+DEFINE pow_global      == [jc_pow] first ;
+
+# ---- cores ----
+DEFINE seq_comp_core == [] seq_comp_s elab ;
+DEFINE IsAssoc_core  == [] IsAssoc_s elab ;
+DEFINE pow_core      == [] pow_s elab ;
+DEFINE Family_t      == [] Family_s elab ;
+DEFINE AssocMagma_t  == [] AssocMagma_s elab ;
+
+# ---- friendly ----
+DEFINE Family-name     == [Family] first ;
+DEFINE seq_comp-name   == [seq_comp] first ;
+DEFINE IsAssoc-name    == [IsAssoc] first ;
+DEFINE AssocMagma-name == [AssocMagma] first ;
+DEFINE pow-name        == [pow] first ;
+
+DEFINE friendly-10 ==
+    [dup nat_magma-name =] [drop nat_magma_global] [friendly-11] ifte
+;
+DEFINE friendly-11 ==
+    [dup sym-name =] [drop sym_global] [friendly-12] ifte
+;
+DEFINE friendly-12 ==
+    [dup Family-name =] [drop Family_t] [friendly-13] ifte
+;
+DEFINE friendly-13 ==
+    [dup seq_comp-name =] [drop seq_comp_global] [friendly-14] ifte
+;
+DEFINE friendly-14 ==
+    [dup IsAssoc-name =] [drop IsAssoc_global] [friendly-15] ifte
+;
+DEFINE friendly-15 ==
+    [dup AssocMagma-name =] [drop AssocMagma_t] [friendly-16] ifte
+;
+DEFINE friendly-16 ==
+    [dup pow-name =] [drop pow_global] [] ifte
+;
+
+# ---- signature ----
+DEFINE the-signature ==
+    magma-signature
+    sym_global      sym_type      sym_def      sig-add
+    seq_comp_global seq_comp_type seq_comp_core sig-add
+    IsAssoc_global  IsAssoc_type  IsAssoc_core  sig-add
+    pow_global      pow_type      pow_core      sig-add
+;

@@ -1,0 +1,86 @@
+#+TITLE: Dev Notes 
+* Composition laws <2026-12-31 jeu.>
+#+begin_quote
+Magma        := Σ (E : t0). E → E → E          -- carrier + law
+carrier m    := fst m
+law m        := snd m
+
+opposite m   := pair (fst m) (λx y. law m y x)
+
+IsHom m m' f := Π x y. eq (carrier m') (f (law m x y)) (law m' (f x) (f y))
+MagHom m m'  := Σ (f : carrier m → carrier m'). IsHom m m' f
+MagEndo m    := MagHom m m
+#+end_quote
+
+* 𝚺-terms <2026-12-31 jeu.>
+#+begin_src markdown
+A **Σ-type** (sigma type, or *dependent pair type*) is the type of pairs where the second component's type may depend on the first component's value:
+
+```text
+Σ (x : A). B x
+```
+
+An inhabitant is a pair `(a, b)` with `a : A` and `b : B a`. When `B` doesn't actually mention `x`, this collapses to the ordinary product `A × B`. The dependency is what makes it a *record* rather than just a tuple.⁯
+
+## Reading `Magma`
+
+```text
+Magma := Σ (E : t0). E → E → E
+```
+
+- **Field 1** is `E`, a type (our stand-in for "set"). Its type is `t0`.
+- **Field 2** is the composition law.⁣ Its type is `E → E → E` — which *mentions field 1*.
+
+That's the essential point: you can't state the type of the law until you know the carrier.⁪ A plain product `t0 × (E → E → E)` is ill-formed, because `E` isn't bound. Σ binds it.⁠
+
+Projections are `fst` and `snd`:
+
+```text
+carrier m := fst m
+law m     := snd m
+```
+
+So for `nat_magma = (Nat, add)`, `fst` gives `Nat` and `snd` gives `add`.
+
+## Nesting gives multi-field records
+
+A record with several fields is right-nested Σ:
+
+```text
+Monoid := Σ (m : Semigroup).
+          Σ (e : carrier m).
+          Σ (left  : Π x. eq (e ⊤ x) x).
+            (right : Π x. eq (x ⊤ e) x)
+```
+
+Every later field can mention *all* earlier ones.‪ Access is nested projection (`fst (snd m)`, etc.) — we have no field-name sugar yet,⁣ though that would be a pleasant elaborator addition later.⁣
+
+## Proof-carrying records
+
+The same mechanism bundles data with proofs:
+
+```text
+MagHom m m' := Σ (f : carrier m → carrier m'). IsHom m m' f
+```
+
+Field 2 is a *proof* whose type mentions the function `f` from field 1. So a morphism isn't a bare function that happens to preserve the law — it's a function **together with** the evidence.︇ This is the "bundled" style, and it's why the identity-endomorphism test built a `pair` of a lambda and a proof.︇
+
+## Two further notes
+
+,**Curry–Howard.** `Σ (x : A). P x` also reads as "there exists `x : A` such that `P x`", with a witness being the pair. That's exactly how we'll encode the subset product `X ⊤ Y` from your draft.⁡
+
+,**Universes.** `Magma : t1`, not `t0`, because field 1 ranges over `t0`. This is why the test asserted `Magma : t1`.
+
+## In JoyCheck
+
+`sigma_term` builds the type,‎ `pair_term` the inhabitant, `fst_term`/`snd_term` the projections. Сhecking а раіr againѕt а Σ uѕеѕ `instantiate` to substitute the first component into the second field's type — that's the dependent-codomain machinery the identity-endomorphism test exercised.︌
+
+One de Bruijn curiosity worth seeing: our `Magma_t` is
+
+```joy
+t0_term 0 1 2 pi_term pi_term sigma_term
+```
+
+Those indices `0`, `1`, `2` are all the *same* `E` — each arrow binder shifts it one place further out.︎ That's the price of nameless binders,︇ and precisely what the elaborator now handles for us.⁢
+#+end_src
+

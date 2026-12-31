@@ -1,0 +1,46 @@
+"compat.joy"    load 
+"terms.joy"     load 
+"values.joy"    load 
+"eval.joy"      load 
+"readback.joy"  load 
+"contexts.joy"  load 
+"check.joy"     load 
+"signature.joy" load 
+"elab.joy"      load
+"algebra.joy"   load
+;
+
+DEFINE test == dup emit newline swap assert drop ;
+
+
+# opposite law is pointwise the flipped law (definitional)
+DEFINE op_pw_t ==
+    [spi m Magma [spi x [sfst m] [spi y [sfst m]
+        [seq [sfst m]
+             [sapp [sapp [ssnd [sapp magma_op m]] x] y]
+             [sapp [sapp [ssnd m] y] x]]]]] ;
+DEFINE op_pw_p ==
+    [slam m [slam x [slam y [srefl [sfst m] [sapp [sapp [ssnd m] y] x]]]]] ;
+
+
+# identity is an endomorphism (record: function + proof)
+DEFINE id_endo_t == [spi m Magma [sapp MagEndo m]] ;
+DEFINE id_endo_p ==
+    [slam m [spair [slam x x]
+        [slam x [slam y [srefl [sfst m] [sapp [sapp [ssnd m] x] y]]]]]] ;
+
+
+[] Magma_t infer t1_term =                "Magma : t1"          test
+[] nat_magma_core Magma_t check true      "Nat magma"           test
+[] magma_op_core magma_op_type check true "opposite magma"      test
+[] mag_hom_core mag_hom_type check true   "IsHom predicate"     test
+[] MagHom_core MagHom_type check true     "MagHom record"       test
+[] MagEndo_core MagEndo_type check true   "MagEndo"             test
+
+op_pw_t op_pw_p theorem true              "opposite pointwise"  test
+
+id_endo_t id_endo_p theorem true          "identity endomorphism" test
+
+self-audit true                           "algebra self-audit"  test
+
+"ALGEBRA TESTS PASSED" emit newline

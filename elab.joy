@@ -147,3 +147,51 @@ DEFINE friendly-3 ==
 DEFINE friendly-4 ==
     [dup suc_cong-name =]  [drop suc_cong_global]  [] ifte
 ;
+
+# ---- Algebraic Structures ----
+
+DEFINE ssigma-kw == [ssigma] first ;
+DEFINE spair-kw  == [spair] first ;
+DEFINE sfst-kw   == [sfst] first ;
+DEFINE ssnd-kw   == [ssnd] first ;
+
+DEFINE elab-sigma ==
+    dup arg1 swap dup arg2 swap dup arg3 swap drop
+    3 pick 2 roll elab
+    3 pick 3 pick swap cons
+    2 roll elab
+    sigma_term
+    swap drop swap drop
+;
+DEFINE elab-pair ==
+    dup arg1 swap arg2
+    2 pick swap elab
+    2 pick 2 roll elab
+    swap pair_term swap drop
+;
+DEFINE elab-fst == dup arg1 swap drop elab fst_term ;
+DEFINE elab-snd == dup arg1 swap drop elab snd_term ;
+
+DEFINE elab-node-5 ==
+    [dup snatrec-kw =] [drop elab-natrec] [elab-node-6] ifte
+;
+DEFINE elab-node-6 ==
+    [dup ssigma-kw =] [drop elab-sigma] [elab-node-7] ifte
+;
+DEFINE elab-node-7 ==
+    [dup spair-kw =] [drop elab-pair] [elab-node-8] ifte
+;
+DEFINE elab-node-8 ==
+    [dup sfst-kw =] [drop elab-fst] [elab-node-9] ifte
+;
+DEFINE elab-node-9 ==
+    [dup ssnd-kw =] [drop elab-snd] [elab-node-10] ifte
+;
+DEFINE elab-node-10 ==
+    [dup ssuc-kw =] [drop elab-suc] [drop "elab: unknown form" fail] ifte
+;
+
+DEFINE ssuc-kw == [ssuc] first ;
+DEFINE elab-suc == dup arg1 swap drop elab suc_term ;
+
+
