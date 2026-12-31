@@ -1,0 +1,39 @@
+#+TITLE: Algebraic Structures
+#+LATEX_HEADER: \usepackage{amsthm}
+#+LATEX_HEADER: \newtheorem{theorem}{Theorem}[section]
+#+LATEX_HEADER: \newtheorem{lemma}[theorem]{Lemma}
+#+LATEX_HEADER: \theoremstyle{definition}
+#+LATEX_HEADER: \newtheorem{definition}[theorem]{Definition}
+
+* Algebraic Structures
+** Composition laws, associativity and commutativity
+*** Composition laws
+#+begin_definition
+Let $E$ be a set, a /composition law/ on $E$ is an application $f$, $E \times E \rightarrow E$. A set with a composition law is called a /magma/.
+#+end_definition
+
+Let $(x,y) \mapsto x \top y$ be a composition law on $E$, $X$ and $Y$ two subsets of $E$, $X \top Y$ is the subset of elements $x \top y$ of E such that $x \in X, y \in Y$.
+
+#+begin_definition
+Let $E$ be a magma, $\top$ its composition law, the composition law $(x,y) \mapsto y \top x$ is called /opposite/ to the former. $E$ together with the opposite law is called $E$'s opposite magma.
+#+end_definition
+
+#+begin_definition
+Let $E, E\prime$ be two magmas, with composition laws both noted as $\top$, a /morphism/ (or /homomorphism/) from $E$ to $E\prime$ is an application $f$, $E \rightarrow E\prime$, such that:
+
+$f(x \top y) = f(x) \top f(y)$
+
+for all $(x,y) \in E \times E$. When $E=E\prime$, $f$ is called an /endomorphism/.
+#+end_definition
+
+#+begin_quote
+Magma        := Σ (E : t0). E → E → E          -- carrier + law
+carrier m    := fst m
+law m        := snd m
+
+opposite m   := pair (fst m) (λx y. law m y x)
+
+IsHom m m' f := Π x y. eq (carrier m') (f (law m x y)) (law m' (f x) (f y))
+MagHom m m'  := Σ (f : carrier m → carrier m'). IsHom m m' f
+MagEndo m    := MagHom m m
+#+end_quote

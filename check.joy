@@ -1,0 +1,552 @@
+# check.joy -*- mode:joy -*-
+# Bidirectional type checking.
+
+# For now, type equality is structural equality.
+# Later this becomes NbE conversion.
+DEFINE type_equal == = ;
+
+# ------------------------------------------------------------
+# infer : ctx term -- type
+# ------------------------------------------------------------
+
+DEFINE infer ==
+    [dup intp]
+    [infer_var]
+    [infer_nonvar]
+    ifte
+;
+
+# ctx index -- type   (weakened to the full context)
+# DEFINE infer_var == at ;
+
+DEFINE infer_var ==
+    over length
+    2 pick 2 pick at
+    3 roll drop
+    2 pick 2 pick 1 - swap -
+    3 roll drop
+    rot
+    weaken_to
+;
+
+DEFINE infer_nonvar ==
+    [dup symp]
+    [infer_const]
+    [infer_node]
+    ifte
+;
+
+# ------------------------------------------------------------
+# Constants
+# ------------------------------------------------------------
+
+DEFINE infer_const ==
+    [dup t_Bool =]
+    [drop drop t_t0]
+    [infer_const_1]
+    ifte
+;
+
+DEFINE infer_const_1 ==
+    [dup t_Nat =]
+    [drop drop t_t0]
+    [infer_const_2]
+    ifte
+;
+
+DEFINE infer_const_2 ==
+    [dup t_t0 =]
+    [drop drop t_t1]
+    [infer_const_3]
+    ifte
+;
+
+DEFINE infer_const_3 ==
+    [dup t_t1 =]
+    [drop drop t_t2]
+    [infer_const_4]
+    ifte
+;
+
+DEFINE infer_const_4 ==
+    [dup t_true =]
+    [drop drop t_Bool]
+    [infer_const_5]
+    ifte
+;
+
+DEFINE infer_const_5 ==
+    [dup t_false =]
+    [drop drop t_Bool]
+    [infer_const_6]
+    ifte
+;
+
+DEFINE infer_const_6 ==
+    [dup t_zero =]
+    [drop drop t_Nat]
+    [infer_const_default]
+    ifte
+;
+
+DEFINE infer_const_default ==
+    drop drop "infer: unknown constant" fail
+;
+
+# ------------------------------------------------------------
+# Nodes
+# ------------------------------------------------------------
+
+DEFINE infer_node ==
+    [dup suc_node?]   [infer_suc]   [infer_node_1] ifte
+;
+DEFINE infer_node_1 ==
+    [dup app_node?]   [infer_app]   [infer_node_2] ifte
+;
+DEFINE infer_node_2 ==
+    [dup pi_node?]    [infer_pi]    [infer_node_3] ifte
+;
+DEFINE infer_node_3 ==
+    [dup sigma_node?] [infer_sigma] [infer_node_4] ifte
+;
+DEFINE infer_node_4 ==
+    [dup fst_node?]   [infer_fst]   [infer_node_5] ifte
+;
+DEFINE infer_node_5 ==
+    [dup snd_node?]    [infer_snd]    [infer_node_6] ifte
+;
+DEFINE infer_node_6 ==
+    [dup natrec_node?] [infer_natrec] [infer_node_7] ifte
+;
+DEFINE infer_node_7 ==
+    [dup boolrec_node?] [infer_boolrec] [infer_node_8] ifte
+;
+DEFINE infer_node_8 ==
+    [dup eq_node?] [infer_eq] [infer_node_9] ifte
+;
+DEFINE infer_node_9 ==
+    [dup refl_node?] [infer_refl] [infer_node_10] ifte
+;
+DEFINE infer_node_10 ==
+    [dup j_node?] [infer_j] [infer_node_default] ifte
+;
+
+# [jc_suc n] : Nat, provided n : Nat
+DEFINE infer_suc ==
+    dup arg1              # ctx suc-node n
+    swap drop             # ctx n
+    Nat_term check        # check n : Nat
+    Nat_term              # result type
+;
+
+DEFINE infer_node_default ==
+    drop drop "infer: unsupported term" fail
+;
+
+# ------------------------------------------------------------
+# infer_app : ctx [app f a] -- type
+# ------------------------------------------------------------
+
+DEFINE infer_app ==
+    ctx_node_fields2       # ctx f a
+
+    # Infer f while preserving ctx and a.
+    2 pick
+    [[infer] dip] dip
+    rot rot                # ctx f-type a
+
+    [1 pick pi_node?]
+    [infer_app_pi]
+    [infer_app_fail]
+    ifte
+;
+
+DEFINE infer_app_fail ==
+    drop drop drop "infer: application requires pi type" fail
+;
+
+DEFINE infer_app_pi ==
+    # ctx f-type a
+    1 pick
+    dup arg1 swap
+    dup arg2 swap drop     # ctx f-type a A B
+
+    3 roll drop            # ctx a A B
+
+    # Check a : A, preserving ctx a A B.
+    3 pick 3 pick 3 pick
+    check                  # ctx a A B
+
+    swap drop              # ctx a B
+    instantiate
+;
+
+# ------------------------------------------------------------
+# infer: natrec, boolrec
+# ------------------------------------------------------------
+
+DEFINE infer_natrec ==
+    ctx_node_fields4                                  # ctx m z s n
+    4 pick 4 pick nat_motive_type check               # m : Nat->t0
+    4 pick 3 pick 5 pick zero_term app_term check     # z : m zero
+    4 pick 4 pick nat_step_type
+        5 pick 3 pick 2 pick check drop               # s : step
+    4 pick 1 pick Nat_term check                      # n : Nat
+    3 pick 1 pick app_term 5 pick swap normalize_type # m n
+    5 roll drop 4 roll drop 3 roll drop 2 roll drop 1 roll drop
+;
+
+DEFINE infer_boolrec ==
+    ctx_node_fields4                                  # ctx m t f b
+    4 pick 4 pick bool_motive_type check              # m : Bool->t0
+    4 pick 3 pick 5 pick true_term app_term check     # t : m true
+    4 pick 2 pick 5 pick false_term app_term check    # f : m false
+    4 pick 1 pick Bool_term check                     # b : Bool
+    3 pick 1 pick app_term 5 pick swap normalize_type # m b
+    5 roll drop 4 roll drop 3 roll drop 2 roll drop 1 roll drop
+;
+
+# ------------------------------------------------------------
+# check : ctx term type --
+# ------------------------------------------------------------
+DEFINE check == 2 pick swap normalize_type check_raw ;
+
+DEFINE check_raw ==
+    [over lam_node?]  [check_lam]  [check_1] ifte
+;
+DEFINE check_1 ==
+    [over pair_node?] [check_pair] [check_by_infer] ifte
+;
+
+DEFINE check_by_infer ==
+    2 pick [[infer] dip] dip rot rot   # ctx inferred expected
+    type_equal_ctx
+    assert
+;
+
+DEFINE check_by_infer_struct ==
+    [infer] dip           # inferred-type expected-type
+    type_equal
+    assert
+;
+
+DEFINE check_lam ==
+    [dup pi_node?]
+    [check_lam_pi]
+    [check_lam_fail]
+    ifte
+;
+
+DEFINE check_lam_fail ==
+    drop drop drop "check: lambda requires pi type" fail
+;
+
+# ctx [jc_lam body] [jc_pi A B] --
+DEFINE check_lam_pi ==
+    dup arg1              # ctx lam pi A
+    3 roll                # lam pi A ctx
+    cons                  # lam pi ctx'
+
+    2 pick arg1           # lam pi ctx' body
+    2 pick arg2           # lam pi ctx' body B
+
+    4 roll drop           # pi ctx' body B
+    3 roll drop           # ctx' body B
+
+    check
+;
+
+# ------------------------------------------------------------
+# instantiate : ctx arg body -- type
+#
+# Evaluate `body` in the context environment extended with the
+# value of `arg`, then quote back at the original context level.
+# ------------------------------------------------------------
+
+DEFINE instantiate ==
+    2 pick length          # ctx arg body n
+    3 pick ctx_env         # ctx arg body n env
+
+    4 roll drop            # arg body n env
+
+    dup                    # arg body n env env
+    4 roll                 # body n env env arg
+    swap                   # body n env arg env
+    eval                   # body n env arg-value
+
+    swap cons              # body n env'
+
+    2 roll                 # n env' body
+    swap                   # n body env'
+    eval                   # n body-value
+
+    swap quote             # type
+;
+
+# ------------------------------------------------------------
+# universe helpers
+# ------------------------------------------------------------
+
+# uni_level : universe -- int
+DEFINE uni_level ==
+    [dup t_t0 =] [drop 0] [uni_level_1] ifte
+;
+DEFINE uni_level_1 ==
+    [dup t_t1 =] [drop 1] [uni_level_2] ifte
+;
+DEFINE uni_level_2 ==
+    [dup t_t2 =] [drop 2] [uni_level_fail] ifte
+;
+DEFINE uni_level_fail ==
+    drop "not a universe" fail
+;
+
+# level_uni : int -- universe
+DEFINE level_uni ==
+    [dup 0 =] [drop t_t0] [level_uni_1] ifte
+;
+DEFINE level_uni_1 ==
+    [dup 1 =] [drop t_t1] [level_uni_2] ifte
+;
+DEFINE level_uni_2 ==
+    [dup 2 =] [drop t_t2] [level_uni_fail] ifte
+;
+DEFINE level_uni_fail ==
+    drop "universe level too high" fail
+;
+
+# uni_max : universe universe -- universe
+DEFINE uni_max ==
+    uni_level swap uni_level
+    [over over <] [swap drop] [drop] ifte
+    level_uni
+;
+
+# ------------------------------------------------------------
+# Type Formation
+# infer_pi    : ctx [pi A B] -- t0
+# infer_sigma : ctx [sigma A B] -- t0
+# ------------------------------------------------------------
+
+# ctx [pi A B] -- universe
+DEFINE infer_pi ==
+    ctx_node_fields2                 # ctx A B
+    2 pick 2 pick infer              # ctx A B UA
+    [rot rot ctx_extend swap infer] dip   # UB UA
+    uni_max
+;
+
+# ctx [sigma A B] -- universe
+DEFINE infer_sigma ==
+    ctx_node_fields2
+    2 pick 2 pick infer
+    [rot rot ctx_extend swap infer] dip
+    uni_max
+;
+
+# ------------------------------------------------------------
+# Projections
+# ------------------------------------------------------------
+
+# ctx [fst p] -- A
+DEFINE infer_fst ==
+    dup arg1 swap drop               # ctx p
+    infer                            # ptype
+    [dup sigma_node?]
+    [arg1]
+    [drop "infer: fst requires sigma type" fail]
+    ifte
+;
+
+# ctx [snd p] -- B[fst p]
+DEFINE infer_snd ==
+    dup arg1 swap drop               # ctx p
+    1 pick 1 pick infer              # ctx p ptype
+    [dup sigma_node?]
+    [infer_snd_ok]
+    [infer_snd_fail]
+    ifte
+;
+
+DEFINE infer_snd_ok ==
+    arg2                             # ctx p B
+    swap                             # ctx B p
+    fst_term                         # ctx B [fst p]
+    swap                             # ctx [fst p] B
+    instantiate
+;
+
+DEFINE infer_snd_fail ==
+    drop drop drop "infer: snd requires sigma type" fail
+;
+
+# ------------------------------------------------------------
+# Pair Checking
+# ------------------------------------------------------------
+
+DEFINE check_pair ==
+    [dup sigma_node?]
+    [check_pair_sigma]
+    [check_pair_fail]
+    ifte
+;
+
+DEFINE check_pair_fail ==
+    drop drop drop "check: pair requires sigma type" fail
+;
+
+# ctx [pair a b] [sigma A B] --
+DEFINE check_pair_sigma ==
+    1 pick
+    dup arg1 swap dup arg2 swap drop   # ctx pair sigma a b
+    2 pick
+    dup arg1 swap dup arg2 swap drop   # ctx pair sigma a b A B
+    4 roll drop                        # ctx pair a b A B
+    4 roll drop                        # ctx a b A B
+
+    4 pick 4 pick 3 pick check         # check a : A
+    swap drop                          # ctx a b B
+    swap                               # ctx a B b
+    [2 pick [instantiate] dip swap] dip # ctx B[a] b
+    swap                               # ctx b B[a]
+    check
+;
+
+# ------------------------------------------------------------
+# Changing type_equal to use NbE rather than struct
+# ------------------------------------------------------------
+DEFINE conv_values ==
+    2 pick quote              # level u v-term
+    2 pick swap [quote] dip   # level u-term v-term
+    rot drop
+    =
+;
+
+# type_equal_ctx : ctx type1 type2 -- bool
+DEFINE type_equal_ctx ==
+    2 pick length          # ctx A B n
+    3 pick ctx_env         # ctx A B n env
+    4 roll drop            # A B n env
+
+    dup 4 roll swap eval   # B n env Aval
+    1 pick 4 roll swap eval # n env Aval Bval
+    2 roll drop            # n Aval Bval
+    conv_values
+;
+
+# ------------------------------------------------------------
+# infer_natrec helpers
+
+# natrec m z s n :
+#     m : Nat -> t0
+#     z : m zero
+#     s : Π k:Nat. Π ih:(m k). m (suc k)
+#     n : Nat
+#     result : m n
+# 
+# boolrec m t f b :
+#     m : Bool -> t0
+#     t : m true
+#     f : m false
+#     b : Bool
+#     result : m b
+# ------------------------------------------------------------
+
+# ctx node -- ctx f1 f2 f3 f4
+DEFINE ctx_node_fields4 ==
+    dup arg1 swap dup arg2 swap dup arg3 swap dup arg4 swap drop
+;
+
+DEFINE nat_motive_type  == Nat_term t0_term pi_term ;
+DEFINE bool_motive_type == Bool_term t0_term pi_term ;
+
+# ctx m k -- m'   (weaken m by k)
+DEFINE wk ==
+    2 pick length dup 2 pick +
+    2 roll drop 3 roll drop
+    weaken_to
+;
+
+# ctx type -- type'   (normalize a type in ctx)
+DEFINE normalize_type ==
+    over length rot drop dup weaken_to
+;
+
+# ctx m -- step-type  =  Π k:Nat. Π ih:(m k). m (suc k)
+DEFINE nat_step_type ==
+    over over 1 wk                 # ctx m m1
+    2 pick 2 pick 2 wk             # ctx m m1 m2
+    1 pick 0 app_term              # ctx m m1 m2 dom=(m1 0)
+    1 pick 1 suc_term app_term     # ctx m m1 m2 dom cod=(m2 (suc 1))
+    pi_term                        # ctx m m1 m2 inner
+    Nat_term swap pi_term          # ctx m m1 m2 step
+    4 roll drop 3 roll drop 2 roll drop 1 roll drop
+;
+
+# ------------------------------------------------------------
+# Eq/refl
+# ------------------------------------------------------------
+
+DEFINE ctx_node_fields3 ==
+    dup arg1 swap dup arg2 swap dup arg3 swap drop
+;
+
+# eq A a b : t0
+DEFINE infer_eq ==
+    ctx_node_fields3
+    3 pick 3 pick t0_term check        # A : t0
+    3 pick 2 pick 4 pick check         # a : A
+    3 pick 1 pick 4 pick check         # b : A
+    drop drop drop drop t0_term
+;
+
+# refl A a : eq A a a
+DEFINE infer_refl ==
+    ctx_node_fields2
+    2 pick 2 pick t0_term check        # A : t0
+    2 pick 1 pick 3 pick check         # a : A
+    dup 3 roll drop eq_term            # eq A a a
+;
+
+# ------------------------------------------------------------
+# J
+# ------------------------------------------------------------
+
+# C A a -- type   =  C a (refl A a)
+DEFINE j_diag ==
+    dup 2 pick swap refl_term
+    1 pick 4 pick swap app_term
+    swap app_term
+    3 roll drop 2 roll drop 1 roll drop
+;
+
+# C x p -- type   =  C x p
+DEFINE j_target ==
+    1 pick 3 pick swap app_term
+    swap app_term
+    2 roll drop 1 roll drop
+;
+
+# ctx A a -- motive-type  =  Π x:A. Π _:(eq A a x). t0
+DEFINE j_motive_type ==
+    2 pick 2 pick 1 wk            # ctx A a A1
+    3 pick 2 pick 1 wk            # ctx A a A1 a1
+    0 eq_term                     # ctx A a (eq A1 a1 0)
+    t0_term pi_term               # ctx A a inner
+    2 pick swap pi_term           # ctx A a (pi A inner)
+    3 roll drop 2 roll drop 1 roll drop
+;
+
+DEFINE infer_j ==
+    ctx_node_fields6
+    6 pick 6 pick t0_term check                        # A : t0
+    6 pick 5 pick 7 pick check                         # a : A
+    6 pick 6 pick 6 pick j_motive_type 7 pick 5 pick rot check   # C : motive
+    6 pick 3 pick 5 pick 8 pick 8 pick j_diag check    # d : C a (refl A a)
+    6 pick 2 pick 7 pick check                         # x : A
+    6 pick 1 pick 7 pick 7 pick 5 pick eq_term check   # p : eq A a x
+    3 pick 2 pick 2 pick j_target
+    7 roll drop 6 roll drop 5 roll drop 4 roll drop 3 roll drop 2 roll drop 1 roll drop
+;
+
+
