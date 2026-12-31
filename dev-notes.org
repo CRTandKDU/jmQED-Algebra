@@ -84,3 +84,15 @@ t0_term 0 1 2 pi_term pi_term sigma_term
 Those indices `0`, `1`, `2` are all the *same* `E` — each arrow binder shifts it one place further out.︎ That's the price of nameless binders,︇ and precisely what the elaborator now handles for us.⁢
 #+end_src
 
+* Composition and associativity
+| Spec                                   | JoyCheck                                                | Status                                                                      |
+|----------------------------------------+---------------------------------------------------------+-----------------------------------------------------------------------------|
+| family (x_i)_{i\in I}                        | I → E (a Π-type)                                        | faithful                                                                    |
+| finite totally ordered index set       | interval "[p q]\subset\mathbb N"" given by start "p + count n | faithful to the spec's own \bigtop_{i=p}^{q} notation; a proper Fin n is deferred |
+| \bigtop_{\alpha\in A}x_\alpha                          | seq_comp m x p n — right-nested fold                     | faithful to the recurrence                                                  |
+| associative law                        | IsAssoc m                                               | faithful                                                                    |
+| associative magma                      | AssocMagma := Σ m:Magma. IsAssoc m                      | faithful                                                                    |
+| opposite of associative is associative | theorem                                                 | proved below                                                                |
+| \bigtop^n x                             | pow m x n                                               | faithful                                                                    |
+| general block-partition theorem        | —                                                       | deferred (see end)                                                          |
+| X\top Y for subsets                    | —                                                       | deferred (needs predicates + Σ-as-existential)                              |

@@ -1,4 +1,4 @@
-(defun move-test-lines-to-end ()
+(defun jmc-move-test-lines-to-end ()
   "Move every line whose last word is \"test\" to the end of the buffer.
 
 Lines are moved in their original order, and their text is preserved
@@ -23,7 +23,7 @@ verbatim.  Point is restored afterwards."
       (dolist (line (nreverse moved))
         (insert line "\n")))))
 
-(defun c-extract-declarations-to-header ()
+(defun jmc-c-extract-declarations-to-header ()
   "Scan the current C buffer for non-static function definitions and
 write their declarations into a corresponding .h buffer."
   (interactive)
@@ -68,3 +68,43 @@ write their declarations into a corresponding .h buffer."
 
     ;; Display the generated header buffer
     (switch-to-buffer-other-window header-buf)))
+
+
+;; Minimal UI
+(package-initialize)
+(menu-bar-mode -1)
+(tool-bar-mode -1)
+(scroll-bar-mode -1)
+(load-theme 'modus-vivendi)
+
+;; Choose some fonts
+;; (set-face-attribute 'default nil :family "Iosevka")
+;; (set-face-attribute 'variable-pitch nil :family "Iosevka Aile")
+;; (set-face-attribute 'org-modern-symbol nil :family "Iosevka")
+
+;; Add frame borders and window dividers
+(modify-all-frames-parameters
+ '((right-divider-width . 40)
+   (internal-border-width . 40)))
+(dolist (face '(window-divider
+                window-divider-first-pixel
+                window-divider-last-pixel))
+  (face-spec-reset-face face)
+  (set-face-foreground face (face-attribute 'default :background)))
+(set-face-background 'fringe (face-attribute 'default :background))
+
+(setq
+ ;; Edit settings
+ org-auto-align-tags nil
+ org-tags-column 0
+ org-catch-invisible-edits 'show-and-error
+ org-special-ctrl-a/e t
+ org-insert-heading-respect-content t
+
+ ;; Org styling, hide markup etc.
+ org-hide-emphasis-markers t
+ org-pretty-entities t
+ org-agenda-tags-column 0
+ org-ellipsis "…")
+
+(global-org-modern-mode)
