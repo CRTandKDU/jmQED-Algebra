@@ -377,6 +377,33 @@ joy_status_t joy_stack_push_int(joy_vm_t *vm, int64_t val) {
   return JOY_OK;
 }
 
+joy_status_t joy_stack_push_bool(joy_vm_t *vm, int val) {
+    if (!vm) return JOY_ERR_ARG;
+    joy_push(vm, joy_make_bool(val ? 1 : 0));
+    return vm->last_error;
+}
+
+joy_status_t joy_stack_push_char(joy_vm_t *vm, char val) {
+    if (!vm) return JOY_ERR_ARG;
+    joy_push(vm, joy_make_char(val));
+    return vm->last_error;
+}
+
+joy_status_t joy_stack_pop_value(joy_vm_t *vm, joy_value_t *out) {
+    if (!vm || !out) return JOY_ERR_ARG;
+    if (joy_frame_empty(vm)) {
+        joy_error(vm, JOY_ERR_STACK_UNDERFLOW, "Stack underflow");
+        return JOY_ERR_STACK_UNDERFLOW;
+    }
+    *out = joy_pop(vm);
+    return vm->last_error;
+}
+
+void joy_set_error(joy_vm_t *vm, joy_status_t err, const char *msg) {
+    if (vm) joy_error(vm, err, msg);
+}
+
+
 const char *joy_error_string(joy_vm_t *vm) {
   if (!vm) return "invalid VM";
   return vm->error_msg ? vm->error_msg : "no error";

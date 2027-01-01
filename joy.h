@@ -63,8 +63,13 @@ joy_status_t  joy_execute_list(joy_vm_t *vm, joy_list_t *program);
 
 size_t        joy_stack_depth(const joy_vm_t *vm);
 joy_status_t  joy_stack_peek(const joy_vm_t *vm, size_t depth, joy_value_t *out);
+
 joy_status_t  joy_stack_pop_int(joy_vm_t *vm, int64_t *out);
 joy_status_t  joy_stack_push_int(joy_vm_t *vm, int64_t val );
+joy_status_t  joy_stack_push_bool(joy_vm_t *vm, int val);
+joy_status_t  joy_stack_push_char(joy_vm_t *vm, char val);
+joy_status_t  joy_stack_pop_value(joy_vm_t *vm, joy_value_t *out);
+void          joy_set_error(joy_vm_t *vm, joy_status_t err, const char *msg);
 
 
 /* Symbol inspection (public API) */

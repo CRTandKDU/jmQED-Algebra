@@ -38,6 +38,9 @@ joy_tui1: $(MM_SRC) $(JOY_SRC) joy_repl_tui1.c $(MM_HDR) $(JOY_HDR)
 joy_tui2: $(MM_SRC) $(JOY_SRC) joy_repl_tui2.c $(MM_HDR) $(JOY_HDR)
 	$(CC) $(CFLAGS) -I$(CURSES_DIR) -o joy_tui2 $(MM_SRC) $(JOY_SRC) joy_repl_tui2.c $(CURSES_DIR)\wincon\pdcurses.a
 
+joy_tui3: $(MM_SRC) $(JOY_SRC) joy_repl_tui3.c $(MM_HDR) $(JOY_HDR)
+	$(CC) $(CFLAGS) -I$(CURSES_DIR) -o joy_tui3 $(MM_SRC) $(JOY_SRC) joy_repl_tui3.c $(CURSES_DIR)\wincon\pdcurses.a
+
 
 run_test: test
 	./test
