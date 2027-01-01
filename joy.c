@@ -11,7 +11,7 @@
                 ||----w |
                 ||     ||
 */
-
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -134,6 +134,42 @@ joy_value_t joy_make_list(joy_list_t *list) {
 joy_value_t joy_make_prim(joy_prim_fn fn) {
   joy_value_t v = { JOY_PRIMITIVE, { .prim = fn } };
   return v;
+}
+
+/*
+ * joy_value_size -- length of a Joy value.
+ *
+ *   JOY_STRING : number of characters
+ *   JOY_LIST   : number of top-level elements (shallow, not recursive)
+ *   everything else (int, char, bool, symbol, ...) : 1
+ *
+ * NULL is not a value; returns 0 defensively.
+ */
+/*
+ * joy_value_size -- length of a Joy value.
+ *
+ *   JOY_STRING : number of characters
+ *   JOY_LIST   : number of top-level elements (shallow)
+ *   all others : 1
+ */
+size_t joy_value_size(const joy_value_t *v)
+{
+    if (v == NULL) return 0;
+
+    switch (v->type) {
+    case JOY_STRING:
+        return (v->data.s != NULL) ? strlen(v->data.s) : 0;
+
+    case JOY_LIST: {
+        size_t n = 0;
+        for (const joy_list_t *p = v->data.list; p != NULL; p = p->tail)
+            ++n;
+        return n;
+    }
+
+    default:
+        return 1;
+    }
 }
 
 /* ============================================================

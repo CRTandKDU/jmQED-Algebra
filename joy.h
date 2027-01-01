@@ -70,6 +70,7 @@ joy_status_t  joy_stack_push_bool(joy_vm_t *vm, int val);
 joy_status_t  joy_stack_push_char(joy_vm_t *vm, char val);
 joy_status_t  joy_stack_pop_value(joy_vm_t *vm, joy_value_t *out);
 void          joy_set_error(joy_vm_t *vm, joy_status_t err, const char *msg);
+size_t        joy_value_size(const joy_value_t *v);
 
 
 /* Symbol inspection (public API) */

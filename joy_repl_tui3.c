@@ -9,7 +9,7 @@
 
 #define INPUT_BUF_SIZE  4096
 #define STACK_COL_WIDTH 30
-#define DEPTH_COL_WIDTH 11
+#define DEPTH_COL_WIDTH 16
 #define HISTORY_MAX     100
 
 /* PDCurses Windows */
@@ -71,15 +71,12 @@ static void history_free_all(void) {
  * ========================================================================= */
 
 /* Pane 5: Vertical Single-Column Stack Depth Bar Graph */
+/* Pane 5: Vertical Stack Bar Graph (Row width reflects joy_value_size(&v)) */
 static void draw_depth_bar(const joy_vm_t *vm) {
     if (!win_depth) return;
     werase(win_depth);
 
     size_t depth = joy_stack_depth(vm);
-    if (depth > max_seen_depth) {
-        max_seen_depth = depth;
-    }
-
     int max_y, max_x;
     getmaxyx(win_depth, max_y, max_x);
     if (max_y < 3 || max_x < 4) {
@@ -87,9 +84,22 @@ static void draw_depth_bar(const joy_vm_t *vm) {
         return;
     }
 
-    /* Top row: scale ceiling; Bottom row: current LEN value */
+    int bar_area_h = max_y - 2;
+    size_t visible_count = (depth < (size_t)bar_area_h) ? depth : (size_t)bar_area_h;
+
+    /* Find the maximum element size among visible stack items for horizontal scaling */
+    size_t max_elem_size = 1;
+    for (size_t i = 0; i < visible_count; i++) {
+        joy_value_t v;
+        if (joy_stack_peek(vm, i, &v) == JOY_OK) {
+            size_t sz = joy_value_size(&v);
+            if (sz > max_elem_size) max_elem_size = sz;
+        }
+    }
+
+    /* Top row: max element size scale; Bottom row: current stack depth (LEN) */
     wattron(win_depth, A_DIM);
-    mvwprintw(win_depth, 0, 0, "max:%" PRIu64, (uint64_t)max_seen_depth);
+    mvwprintw(win_depth, 0, 0, "sz:%" PRIu64, (uint64_t)max_elem_size);
     wattroff(win_depth, A_DIM);
 
     char num_buf[24];
@@ -100,19 +110,22 @@ static void draw_depth_bar(const joy_vm_t *vm) {
     mvwaddstr(win_depth, max_y - 1, num_x, num_buf);
     wattroff(win_depth, A_BOLD);
 
-    /* Usable vertical track between top label (row 0) and bottom number (row max_y - 1) */
-    int bar_area_h = max_y - 2;
-    if (bar_area_h > 0 && depth > 0) {
-        int filled_rows = (int)((depth * (size_t)bar_area_h + max_seen_depth - 1) / max_seen_depth);
-        if (filled_rows > bar_area_h) filled_rows = bar_area_h;
-
-        int bar_w = (max_x >= 6) ? 4 : 2;
-        int bar_x = (max_x - bar_w) / 2;
-
+    /* Draw one horizontal bar per visible stack item, growing upward from the bottom */
+    if (bar_area_h > 0 && visible_count > 0) {
         wattron(win_depth, COLOR_PAIR(5) | A_REVERSE);
-        for (int r = 0; r < filled_rows; r++) {
-            int y = (max_y - 2) - r;
-            mvwhline(win_depth, y, bar_x, ' ', bar_w);
+        for (size_t r = 0; r < visible_count; r++) {
+            /* Map r = 0 (bottom of bar) to deepest visible item, top of bar to stack top (index 0) */
+            size_t stack_idx = (visible_count - 1) - r;
+            joy_value_t v;
+            if (joy_stack_peek(vm, stack_idx, &v) == JOY_OK) {
+                size_t sz = joy_value_size(&v);
+                int bar_w = (int)((sz * (size_t)max_x + max_elem_size - 1) / max_elem_size);
+                if (bar_w < 1) bar_w = 1;
+                if (bar_w > max_x) bar_w = max_x;
+
+                int y = (max_y - 2) - (int)r;
+                mvwhline(win_depth, y, 0, ' ', bar_w);
+            }
         }
         wattroff(win_depth, COLOR_PAIR(5) | A_REVERSE);
     }
