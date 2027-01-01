@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <inttypes.h>
 
+#include "joy_callback.h"
 #include "joy_internal.h"
 #include "joy_gc.h"
 #include "joy_parser.h"
@@ -155,6 +156,9 @@ void joy_push(joy_vm_t *vm, joy_value_t v) {
     joy_error(vm, JOY_ERR_STACK_OVERFLOW, "stack overflow");
     return;
   }
+  if( vm->cbapi && vm->cbapi->cb_push ){
+    vm->cbapi->cb_push( (void *) vm, (void*) &v );
+  }
   vm->stack[vm->sp++] = v;
 }
 
@@ -167,6 +171,7 @@ joy_value_t joy_pop(joy_vm_t *vm) {
     joy_error(vm, JOY_ERR_STACK_UNDERFLOW, "stack underflow");
     return joy_make_int(0);
   }
+  if( vm->cbapi && vm->cbapi->cb_pop ) vm->cbapi->cb_pop( (void *) vm );
   return vm->stack[--vm->sp];
 }
 
@@ -193,6 +198,8 @@ void joy_dict_define(joy_vm_t *vm, int sym, joy_value_t def) {
     vm->dict[bucket] = entry;
 
     joy_gc_register_object(vm, JOY_OBJ_DICT_ENTRY, entry);
+
+    if( vm->cbapi && vm->cbapi->cb_define ) vm->cbapi->cb_define( (void *) vm, (void*) entry );    
 
     joy_root_release(vm, f);
 }
@@ -223,11 +230,6 @@ void joy_exec_list_inner(joy_vm_t *vm, joy_list_t *list) {
   for (joy_list_t *p = list; p; p = p->tail) {
     if (vm->last_error != JOY_OK) return;
     joy_value_t v = p->head;
-
-    /* Callback execution point */
-    if( vm->cb ){
-      vm->cb( vm->thisvm, v );
-    }
 
     switch (v.type) {
     case JOY_PRIMITIVE:
@@ -301,7 +303,7 @@ joy_vm_t *joy_create(jipc_mm_t *mm) {
     return NULL;
   }
 
-  vm->cb = NULL;
+  vm->cbapi  = NULL;
   vm->thisvm = NULL;
 
   joy_register_all_primitives( vm );
@@ -309,16 +311,18 @@ joy_vm_t *joy_create(jipc_mm_t *mm) {
   return vm;
 }
 
-joy_vm_t *joy_create_cb(jipc_mm_t *mm, joy_vm_cb_ptr func)
+/* Friday, January 1, 2027 -- Revise cbapi */
+joy_vm_t *joy_create_cb(jipc_mm_t *mm, joy_cbapi_ptr cbapi )
 {
   joy_vm_t *vm = joy_create( mm );
   if( vm ){
-    vm->cb = func;
+    vm->cbapi  = cbapi;
     vm->thisvm = vm;
   }
   return vm;
 }
 
+/* Friday, January 1, 2027 -- Added cbapi cleanup */
 void joy_destroy(joy_vm_t *vm) {
   if (!vm) return;
   jipc_mm_t *mm = vm->mm;
@@ -337,6 +341,8 @@ void joy_destroy(joy_vm_t *vm) {
   if (vm->stack) mm->vtable->free(mm, vm->stack);
 
   if (vm->roots && mm->vtable->free) mm->vtable->free(mm, vm->roots);
+
+  if (vm->cbapi) free( (void *) (vm->cbapi) );
     
   mm->vtable->free(mm, vm);
 }
@@ -361,6 +367,13 @@ joy_status_t joy_stack_pop_int(joy_vm_t *vm, int64_t *out) {
   joy_value_t v = vm->stack[--vm->sp];
   if (v.type != JOY_INT) return JOY_ERR_TYPE;
   *out = v.data.i;
+  return JOY_OK;
+}
+
+joy_status_t joy_stack_push_int(joy_vm_t *vm, int64_t val) {
+  if( !vm ) return JOY_ERR_ARG;
+  joy_value_t v = joy_make_int( val );
+  joy_push( vm, v );
   return JOY_OK;
 }
 

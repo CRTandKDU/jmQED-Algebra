@@ -1,5 +1,5 @@
 CC			= gcc
-CFLAGS		= -Wall -Wextra -std=c99 -g -O2 #-D JOY_GC_COLLECT_DEBUG
+CFLAGS		= -Wall -Wextra -std=c99 -g -O2 -DJOY_REPL_STATS #-D JOY_GC_COLLECT_DEBUG
 
 
 MM_SRC		= jipc_mm.c
@@ -34,6 +34,9 @@ joy_tui: $(MM_SRC) $(JOY_SRC) joy_repl_tui.c $(MM_HDR) $(JOY_HDR)
 
 joy_tui1: $(MM_SRC) $(JOY_SRC) joy_repl_tui1.c $(MM_HDR) $(JOY_HDR)
 	$(CC) $(CFLAGS) -I$(CURSES_DIR) -o joy_tui1 $(MM_SRC) $(JOY_SRC) joy_repl_tui1.c $(CURSES_DIR)\wincon\pdcurses.a
+
+joy_tui2: $(MM_SRC) $(JOY_SRC) joy_repl_tui2.c $(MM_HDR) $(JOY_HDR)
+	$(CC) $(CFLAGS) -I$(CURSES_DIR) -o joy_tui2 $(MM_SRC) $(JOY_SRC) joy_repl_tui2.c $(CURSES_DIR)\wincon\pdcurses.a
 
 
 run_test: test

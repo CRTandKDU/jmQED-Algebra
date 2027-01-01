@@ -1,3 +1,4 @@
+#include "joy_callback.h"
 #include "joy_internal.h"
 #include <stdlib.h>
 #include <string.h>

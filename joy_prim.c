@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <inttypes.h>
 
+#include "joy_callback.h"
 #include "joy_internal.h"
 
 static void prim_clear(joy_vm_t *vm) {

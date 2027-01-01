@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <inttypes.h>
 
+#include "joy_callback.h"
 #include "joy_internal.h"
 #include "joy_parser.h"
 

@@ -3,6 +3,7 @@
 
 #include "joy.h"
 
+
 #define JOY_STACK_SIZE     1024
 #define JOY_DICT_BUCKETS   127
 #define JOY_MAX_SYMBOLS    1024
@@ -72,7 +73,7 @@ struct joy_vm {
 
   /* Callback handling */
   struct joy_vm *thisvm;
-  joy_vm_cb_ptr cb;
+  joy_cbapi_ptr cbapi;
 };
 
 int         joy_intern(joy_vm_t *vm, const char *name);
